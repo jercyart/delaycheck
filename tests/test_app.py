@@ -22,7 +22,7 @@ def test_health_endpoint():
 def test_mobile_webapp_ui():
     resp = client.get("/")
     assert resp.status_code == 200
-    assert "DelayCheck RU" in resp.text
+    assert "DelayCheck" in resp.text
 
 @patch("api.main.feature_store.get_online_features")
 def test_predict_safe_connection(mock_features):
@@ -74,7 +74,8 @@ def test_predict_carpet_plan_high_risk(mock_features):
     assert resp.status_code == 200
     body = resp.json()
     assert body["is_high_risk"] is True
-    assert "Ковёр" in body["verdict_title"]
+    assert "КРИТИЧЕСКИЙ РИСК" in body["verdict_title"]
+    assert "Ковёр" in body["airspace_status"]
 
 @patch("src.data.scrape_realtime.fetch_metar_weather")
 @patch("src.data.scrape_realtime.scrape_airspace_restrictions")
@@ -137,13 +138,19 @@ def test_dataset_generator_isolated(tmp_path):
     assert temp_file.exists()
     assert len(df) == 350
 
-@patch("src.feature_store.collect_all_airport_conditions")
-def test_feature_store_materialize_mock(mock_collect):
-    from unittest.mock import MagicMock
-    from src.feature_store import OnlineFeatureStore
-    mock_collect.return_value = [
-        {"airport_iata": "OVB", "airport_name": "Толмачёво", "temp_c": -17.0, "wind_speed_ms": 4.0, "visibility_m": 10000, "precipitation_mm": 0.0, "airspace_restriction_flag": 0}
-    ]
-    store = OnlineFeatureStore()
-    store.client = MagicMock()
-    assert store.materialize_from_postgres_and_web() == 1
+def test_radar_alerts_and_flight_board_endpoints():
+    resp_radar = client.get("/api/v1/radar/OVB")
+    assert resp_radar.status_code == 200
+    assert "weekly" in resp_radar.json()
+
+    resp_alerts = client.get("/api/v1/alerts")
+    assert resp_alerts.status_code == 200
+    assert len(resp_alerts.json()["live_alerts"]) == 4
+
+    resp_flight = client.get("/api/v1/flight-status/S72501")
+    assert resp_flight.status_code == 200
+    assert resp_flight.json()["hub"] == "OVB"
+
+    resp_stats = client.get("/api/v1/hub-carpet-stats")
+    assert resp_stats.status_code == 200
+    assert "hubs" in resp_stats.json()

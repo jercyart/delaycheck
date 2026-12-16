@@ -1,181 +1,159 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DelayCheck RU — Мобильный помощник авиапассажира</title>
-    <style>
-        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-        body { background: #0f172a; margin: 0; padding: 16px; display: flex; justify-content: center; color: #1e293b; }
-        .phone-frame { width: 100%; max-width: 420px; background: #f8fafc; border-radius: 32px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.6); border: 6px solid #334155; }
-        .header { background: linear-gradient(135deg, #1d4ed8, #0284c7); color: white; padding: 20px; text-align: center; }
-        .header h1 { margin: 0; font-size: 20px; }
-        .header p { margin: 4px 0 0; font-size: 12px; opacity: 0.9; }
-        .tabs { display: flex; background: #e2e8f0; padding: 4px; margin: 12px; border-radius: 12px; }
-        .tab { flex: 1; text-align: center; padding: 8px; font-size: 13px; font-weight: 600; border-radius: 9px; cursor: pointer; color: #475569; }
-        .tab.active { background: white; color: #1d4ed8; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-        .content { padding: 0 16px 20px; }
-        .field { margin-bottom: 12px; }
-        label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px; }
-        select, input[type=number] { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 12px; font-size: 14px; background: white; }
-        .row { display: flex; gap: 10px; }
-        .row .field { flex: 1; }
-        .checkbox-row { display: flex; align-items: center; gap: 8px; background: #fff1f2; padding: 10px; border-radius: 12px; border: 1px solid #fecdd3; margin-bottom: 14px; font-size: 13px; color: #9f1239; }
-        button.primary { width: 100%; background: #1d4ed8; color: white; border: none; padding: 14px; border-radius: 14px; font-size: 15px; font-weight: 600; cursor: pointer; }
-        button.secondary { width: 100%; background: #e2e8f0; color: #1e293b; border: none; padding: 10px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; margin-bottom: 10px; }
-        .result-card { margin-top: 16px; padding: 16px; border-radius: 16px; display: none; }
-        .risk-low { background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; }
-        .risk-high { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
-        .result-title { font-weight: 700; font-size: 16px; margin-bottom: 6px; }
-        .meta { font-size: 12px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(0,0,0,0.15); }
-        .hub-item { background: white; padding: 10px 12px; border-radius: 12px; margin-bottom: 8px; border: 1px solid #e2e8f0; font-size: 13px; }
-        .ab-box { background: white; padding: 14px; border-radius: 14px; border: 1px solid #e2e8f0; font-size: 13px; line-height: 1.5; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DelayCheck — AI-радар стыковок</title>
+<style>
+*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color-scheme:dark}
+body{background:#06070a;margin:0;padding:16px;display:flex;justify-content:center;color:#f1f5f9;min-height:100vh}
+.phone{width:100%;max-width:395px;background:#0d0f17;border-radius:34px;overflow:hidden;box-shadow:0 25px 60px rgba(124,58,237,.22),0 0 0 1px rgba(255,255,255,.12);border:5px solid #22263a;display:flex;flex-direction:column}
+@media(max-width:480px){body{padding:0;background:#0d0f17}.phone{max-width:100%;border:none;border-radius:0;box-shadow:none;min-height:100vh}}
+.hdr{background:radial-gradient(circle at top right,rgba(139,92,246,.35),transparent 60%),linear-gradient(180deg,#15192b,#0d0f17);padding:18px 16px 14px;text-align:center;border-bottom:1px solid rgba(255,255,255,.1)}
+.hdr h1{margin:0;font-size:22px;font-weight:800;background:linear-gradient(90deg,#a78bfa,#2dd4bf);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.hdr p{margin:4px 0 0;font-size:11.5px;color:#94a3b8}
+.tabs{display:flex;background:#161926;padding:4px;margin:12px;border-radius:14px;border:1px solid rgba(255,255,255,.12)}
+.tab{flex:1;text-align:center;padding:8px 2px;font-size:12px;font-weight:600;border-radius:10px;cursor:pointer;color:#64748b;user-select:none}
+.tab.active{background:linear-gradient(135deg,#7c3aed,#6366f1);color:#fff;box-shadow:0 4px 15px rgba(124,58,237,.4)}
+.cnt{padding:0 15px 22px;flex:1}.fld{margin-bottom:10px}
+label{display:block;font-size:11.5px;font-weight:600;color:#94a3b8;margin-bottom:4px}
+select,input{width:100%;padding:9px 10px;border:1px solid rgba(255,255,255,.16);border-radius:12px;font-size:13px;background:#161926;color:#f8fafc;outline:none}
+select:focus,input:focus{border-color:#8b5cf6}
+.row{display:flex;gap:8px}.row .fld{flex:1}
+.bdg{display:inline-block;background:rgba(45,212,191,.15);color:#2dd4bf;border:1px solid rgba(45,212,191,.35);font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:7px;margin-left:4px}
+.sw{display:flex;gap:6px;margin-bottom:6px}
+.sbtn{flex:1;padding:8px;border:1px solid rgba(255,255,255,.16);border-radius:11px;background:#161926;font-size:12.5px;font-weight:600;cursor:pointer;color:#94a3b8}
+.sbtn.active{background:rgba(139,92,246,.24);color:#c4b5fd;border-color:#8b5cf6}
+.chk{display:flex;align-items:center;gap:8px;background:#161926;padding:9px 11px;border-radius:12px;border:1px solid rgba(255,255,255,.16);margin-bottom:12px;font-size:12px;color:#cbd5e1;transition:.2s}
+.chk.on{background:rgba(244,63,94,.16);border-color:rgba(244,63,94,.45);color:#fda4af}
+.chk input{width:auto;accent-color:#f43f5e}
+button.pri{width:100%;background:linear-gradient(135deg,#8b5cf6,#06b6d4);color:#fff;border:none;padding:13px;border-radius:14px;font-size:14.5px;font-weight:700;cursor:pointer;box-shadow:0 8px 25px rgba(139,92,246,.35)}
+button.sec{width:100%;background:#161926;color:#cbd5e1;border:1px solid rgba(255,255,255,.18);padding:9px;border-radius:12px;font-size:12px;font-weight:600;cursor:pointer;margin-bottom:10px}
+.res{margin-top:13px;padding:13px;border-radius:16px;display:none}
+.r-low{background:rgba(16,185,129,.14);border:1px solid rgba(52,211,153,.45);color:#e2e8f0}
+.r-high{background:rgba(244,63,94,.16);border:1px solid rgba(251,113,133,.5);color:#f1f5f9}
+.r-ttl{font-weight:600;font-size:11.5px;letter-spacing:.2px;margin-bottom:4px;color:#fff;white-space:nowrap}
+.opt-box{margin-top:9px;padding:10px;border-radius:13px;background:rgba(45,212,191,.1);border:1px solid rgba(45,212,191,.35);font-size:11.5px;line-height:1.4;color:#ccfbf1;display:none}
+.ai-toggle{margin-top:9px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:#cbd5e1;padding:7px 10px;border-radius:10px;font-size:11.5px;font-weight:600;cursor:pointer;width:100%;text-align:left}
+.ai{background:rgba(13,15,23,.85);border:1px solid rgba(139,92,246,.35);border-radius:11px;padding:8px 10px;margin-top:6px;font-size:11.5px;color:#cbd5e1;display:none}
+.ai ul{margin:2px 0;padding-left:16px}.ai li{margin-bottom:3px;line-height:1.35}
+.meta{font-size:11px;margin-top:8px;padding-top:7px;border-top:1px dashed rgba(255,255,255,.18);line-height:1.45;color:#cbd5e1}
+.rcard{background:#141724;border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:12px;margin-bottom:10px}
+.shdr{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;margin-bottom:8px;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;background:#23283d;border-radius:6px;border:1px solid rgba(255,255,255,.12);padding:0;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#a855f7;border:2px solid #1e1b4b;box-shadow:0 0 8px rgba(168,85,247,.7);cursor:pointer}
+.bars{display:flex;align-items:flex-end;gap:2px;height:46px;margin-top:9px}.bar{flex:1;border-radius:3px 3px 0 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.tile{border-radius:13px;padding:9px 10px;font-size:11px;line-height:1.4;color:#e2e8f0}
+.tile b{display:block;font-size:11.5px;margin-bottom:3px;color:#fff;white-space:nowrap}
+.tg{background:rgba(45,212,191,.1);border:1px solid rgba(45,212,191,.35);border-left:3px solid #2dd4bf}
+.tr{background:rgba(244,63,94,.1);border:1px solid rgba(244,63,94,.35);border-left:3px solid #f43f5e}
+.tb{background:rgba(139,92,246,.1);border:1px solid rgba(139,92,246,.35);border-left:3px solid #8b5cf6}
+.ta{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);border-left:3px solid #f59e0b}
+.alrt-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.alrt{padding:10px;border-radius:13px;font-size:11px;line-height:1.4;color:#cbd5e1}
+.alrt-hd{font-weight:700;font-size:10.5px;color:#fff;margin-bottom:5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alrt-ln{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ah{background:rgba(244,63,94,.14);border:1px solid rgba(251,113,133,.42)}
+.aw{background:rgba(245,158,11,.13);border:1px solid rgba(251,191,36,.38)}
+.aok{background:rgba(45,212,191,.1);border:1px solid rgba(45,212,191,.35)}
+.slbl{font-size:10.5px;font-weight:700;text-transform:uppercase;color:#64748b;margin:10px 0 6px;letter-spacing:.5px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.chip{background:#161926;border:1px solid rgba(255,255,255,.16);color:#c4b5fd;padding:4px 8px;border-radius:9px;font-size:10.5px;cursor:pointer}
+</style>
 </head>
 <body>
-<div class="phone-frame">
-    <div class="header">
-        <h1>✈️ DelayCheck RU</h1>
-        <p>Умный контроль стыковок • METAR + Росавиация + ML</p>
-    </div>
-    <div class="tabs">
-        <div class="tab active" onclick="showTab('check', this)">Стыковка</div>
-        <div class="tab" onclick="showTab('hubs', this)">Хабы РФ</div>
-        <div class="tab" onclick="showTab('ab', this)">A/B-тест</div>
-    </div>
-
-    <div id="tab-check" class="content">
-        <div class="row">
-            <div class="field">
-                <label>Авиакомпания</label>
-                <select id="airline">
-                    <option value="S7">S7 Airlines (S7)</option>
-                    <option value="SU">Аэрофлот (SU)</option>
-                    <option value="DP">Победа (DP)</option>
-                    <option value="U6">Уральские (U6)</option>
-                    <option value="UT">ЮТэйр (UT)</option>
-                </select>
-            </div>
-            <div class="field">
-                <label>Час вылета</label>
-                <input type="number" id="hour" value="19" min="0" max="23">
-            </div>
-        </div>
-        <div class="row">
-            <div class="field">
-                <label>Аэропорт пересадки</label>
-                <select id="origin">
-                    <option value="SVO">Шереметьево (SVO)</option>
-                    <option value="OVB">Толмачёво (OVB)</option>
-                    <option value="LED">Пулково (LED)</option>
-                    <option value="DME">Домодедово (DME)</option>
-                    <option value="AER">Сочи (AER)</option>
-                    <option value="KZN">Казань (KZN)</option>
-                    <option value="MRV">Мин. Воды (MRV)</option>
-                </select>
-            </div>
-            <div class="field">
-                <label>Куда летим</label>
-                <select id="dest">
-                    <option value="AER">Сочи (AER)</option>
-                    <option value="OVB">Толмачёво (OVB)</option>
-                    <option value="SVO">Шереметьево (SVO)</option>
-                    <option value="LED">Пулково (LED)</option>
-                    <option value="KGD">Калининград (KGD)</option>
-                </select>
-            </div>
-        </div>
-        <div class="field">
-            <label>Длительность стыковки (минут)</label>
-            <input type="number" id="conn" value="75" min="20" max="600">
-        </div>
-        <div class="checkbox-row">
-            <input type="checkbox" id="carpet">
-            <label for="carpet" style="margin:0; color:#9f1239;">Симулировать план «Ковёр» (ограничения неба)</label>
-        </div>
-        <button class="primary" onclick="checkFlight()">Оценить надёжность стыковки</button>
-        <div id="result" class="result-card">
-            <div id="res-title" class="result-title"></div>
-            <div id="res-rec"></div>
-            <div id="res-meta" class="meta"></div>
-        </div>
-    </div>
-
-    <div id="tab-hubs" class="content" style="display:none;">
-        <button class="secondary" onclick="refreshHubs()">🔄 Обновить сводки METAR и новости РФ</button>
-        <div id="hubs-list">Загрузка данных из Redis...</div>
-    </div>
-
-    <div id="tab-ab" class="content" style="display:none;">
-        <div class="ab-box">
-            <b>📊 Результаты A/B-теста (5 980 перелётов):</b><br><br>
-            • <b>Группа A (правило агрегатора &lt; 60 мин):</b><br>
-            Спасено стыковок: <b>23.86%</b><br>
-            Потери на пассажира: <b>1 883.88 ₽</b><br><br>
-            • <b>Группа B (DelayCheck ML, порог 0.30):</b><br>
-            Спасено стыковок: <b>81.54% (+3.4x)</b><br>
-            Потери на пассажира: <b>637.76 ₽ (-1 246 ₽)</b><br><br>
-            • <b>Статистическая значимость:</b><br>
-            Z = 18.69, p-value = 5.60e-78 (подтверждено).
-        </div>
-    </div>
+<div class="phone">
+<div class="hdr"><h1>✈️ DelayCheck</h1><p>AI-прогноз задержек и надёжности стыковок</p></div>
+<div class="tabs">
+<div class="tab active" onclick="showTab('check',this)">Маршрут</div>
+<div class="tab" onclick="showTab('radar',this)">AI-Радар</div>
+<div class="tab" onclick="showTab('board',this)">Рейс</div>
+<div class="tab" onclick="showTab('alerts',this)">Оповещения</div>
 </div>
-
+<div id="tab-check" class="cnt">
+<div class="row">
+<div class="fld"><label>Дата вылета <span id="day-badge" class="bdg">Пт</span></label><input type="date" id="flight_date" value="2026-12-18" onchange="updateDay()"></div>
+<div class="fld" style="max-width:100px"><label>Час вылета</label><input type="number" id="hour" value="18" min="0" max="23"></div>
+</div>
+<div class="row">
+<div class="fld"><label>1. Откуда вылетаем</label><select id="first_origin"><option value="SVO">Москва (SVO)</option><option value="DME">Москва (DME)</option><option value="VKO">Москва (VKO)</option><option value="LED">Петербург (LED)</option><option value="OVB">Новосибирск (OVB)</option><option value="SVX">Екатеринбург (SVX)</option><option value="KZN">Казань (KZN)</option><option value="AER">Сочи (AER)</option><option value="MRV">Мин. Воды (MRV)</option><option value="KGD">Калининград (KGD)</option></select></div>
+<div class="fld"><label>2. Где пересадка</label><select id="hub"><option value="OVB">Новосибирск (OVB)</option><option value="SVO">Москва (SVO)</option><option value="DME">Москва (DME)</option><option value="VKO">Москва (VKO)</option><option value="LED">Петербург (LED)</option><option value="SVX">Екатеринбург (SVX)</option><option value="KZN">Казань (KZN)</option><option value="AER">Сочи (AER)</option><option value="MRV">Мин. Воды (MRV)</option></select></div>
+</div>
+<div class="fld"><label>3. Куда летим</label>
+<div class="sw"><button type="button" class="sbtn active" id="btn-rf" onclick="setScope('RF')">🇷🇺 По России</button><button type="button" class="sbtn" id="btn-world" onclick="setScope('WORLD')">🌍 За границу</button></div>
+<select id="dest" onchange="filterAirlines()"></select></div>
+<div class="row">
+<div class="fld" style="flex:1.5"><label>Авиакомпания</label><select id="airline"></select></div>
+<div class="fld"><label>Стыковка: ч</label><input type="number" id="ch" value="1" min="0" max="24"></div>
+<div class="fld"><label>мин</label><input type="number" id="cm" value="15" min="0" max="55" step="5"></div>
+</div>
+<div class="chk" id="chk-box"><input type="checkbox" id="carpet" onchange="document.getElementById('chk-box').classList.toggle('on',this.checked)"><label for="carpet" style="margin:0;color:inherit">Симулировать план «Ковёр» на маршруте</label></div>
+<button class="pri" onclick="checkFlight()">Рассчитать AI-прогноз риска</button>
+<div id="result" class="res"><div id="res-title" class="r-ttl"></div><div id="res-rec" style="font-size:11.5px;line-height:1.4"></div><div id="res-meta" class="meta"></div><button type="button" class="ai-toggle" onclick="toggleBox('ai-box')">🧠 Как думает ИИ ▾</button><div id="ai-box" class="ai"><ul id="res-factors"></ul></div></div>
+<div id="opt-box" class="opt-box"></div>
+</div>
+<div id="tab-radar" class="cnt" style="display:none">
+<div class="fld"><label>Выберите хаб для прогноза</label><select id="radar_hub" onchange="loadRadar()"><option value="SVO">Москва — Шереметьево (SVO)</option><option value="DME">Москва — Домодедово (DME)</option><option value="VKO">Москва — Внуково (VKO)</option><option value="OVB">Новосибирск — Толмачёво (OVB)</option><option value="LED">Петербург — Пулково (LED)</option><option value="AER">Сочи (AER)</option><option value="KZN">Казань (KZN)</option><option value="SVX">Екатеринбург (SVX)</option><option value="MRV">Минеральные Воды (MRV)</option></select></div>
+<div class="rcard"><div class="shdr"><span>🕒 Время (<span id="h-day" style="color:#2dd4bf">Сегодня, Ср</span>): <span id="h-val" style="color:#a78bfa">14:00</span></span><span id="h-risk">—</span></div><input type="range" id="h-sl" min="0" max="23" value="14" oninput="updH()"><div id="h-bars" class="bars"></div></div>
+<div class="rcard"><div class="shdr"><span>📅 Дата: <span id="w-val" style="color:#2dd4bf">Сегодня</span></span><span id="w-risk">—</span></div><input type="range" id="w-sl" min="0" max="6" value="0" oninput="updW()"><div id="w-conf" style="font-size:11px;color:#94a3b8;margin-top:5px">Точность модели: —</div></div>
+<div class="grid">
+<div class="tile tg"><b id="t-best-lbl">🟢 Лучшее окно</b><span id="t-best">—</span></div>
+<div class="tile tr"><b id="t-worst-lbl">🔴 Опасное время</b><span id="t-worst">—</span></div>
+<div class="tile tb"><b>📊 Статистика хаба</b><span id="t-stats">—</span></div>
+<div class="tile ta"><b>🌩 Обстановка сейчас</b><span id="t-icons">—</span></div>
+</div>
+<div class="rcard" style="margin-top:8px;margin-bottom:0;border-color:rgba(244,63,94,.35);background:rgba(244,63,94,.06)">
+<div class="shdr" style="margin-bottom:0;cursor:pointer" onclick="toggleBox('carpet-detail')">
+<span>🛸 Прогноз режима «Ковёр» (<span id="c-slot" style="color:#fda4af">14:00</span>)</span>
+<span id="c-risk" style="color:#fda4af">— ▾</span>
+</div>
+<div id="carpet-detail" style="display:none;font-size:11px;color:#cbd5e1;margin-top:7px;padding-top:7px;border-top:1px dashed rgba(255,255,255,.15);line-height:1.4">
+Модель Stage-1 (Gradient Boosting) оценивает вероятность введения ограничений неба по профилю хаба, часу суток и метеоиндексу.
+</div>
+</div>
+</div>
+<div id="tab-board" class="cnt" style="display:none">
+<div class="fld"><label>Проверка рейса по номеру (местное время + 7 дней)</label>
+<div class="row"><input type="text" id="fnum" value="S7 2501" placeholder="Например: U6 104"><button class="pri" style="width:auto;padding:0 16px" onclick="searchFlight()">Найти</button></div>
+</div>
+<div id="board-res" class="rcard" style="display:none"></div>
+<div class="rcard" style="margin-top:10px;border-color:rgba(139,92,246,.35);background:rgba(139,92,246,.06)">
+<div class="shdr" style="margin-bottom:0;cursor:pointer" onclick="toggleHubAnalytics()">
+<span>📊 Сводная аналитика по хабам (ковры)</span>
+<span style="color:#a78bfa">Открыть ▾</span>
+</div>
+<div id="hub-analytics-box" style="display:none;margin-top:9px;padding-top:8px;border-top:1px dashed rgba(255,255,255,.15)"></div>
+</div>
+</div>
+<div id="tab-alerts" class="cnt" style="display:none">
+<button class="sec" onclick="refAlerts()">🔄 Обновить сводки и новости</button>
+<div class="slbl">Активные оповещения по хабам</div><div id="live-al">Загрузка...</div>
+<button type="button" class="sec" style="margin-top:10px" onclick="toggleBox('demo-wrap')">🧪 Примеры сценариев тревог ▾</button>
+<div id="demo-wrap" style="display:none"><div id="demo-al" class="alrt-grid"></div></div>
+</div>
+</div>
 <script>
-function showTab(name, el) {
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    el.classList.add('active');
-    document.getElementById('tab-check').style.display = name === 'check' ? 'block' : 'none';
-    document.getElementById('tab-hubs').style.display = name === 'hubs' ? 'block' : 'none';
-    document.getElementById('tab-ab').style.display = name === 'ab' ? 'block' : 'none';
-    if (name === 'hubs') loadHubs();
-}
-
-async function checkFlight() {
-    const payload = {
-        airline: document.getElementById('airline').value,
-        origin: document.getElementById('origin').value,
-        dest: document.getElementById('dest').value,
-        sched_dep_hour: parseInt(document.getElementById('hour').value),
-        connection_time_min: parseInt(document.getElementById('conn').value),
-        simulate_carpet_plan: document.getElementById('carpet').checked
-    };
-    const res = await fetch('/api/v1/predict', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify(payload)
-    });
-    const data = await res.json();
-    const card = document.getElementById('result');
-    card.style.display = 'block';
-    card.className = 'result-card ' + (data.is_high_risk ? 'risk-high' : 'risk-low');
-    document.getElementById('res-title').innerText = data.verdict_title;
-    document.getElementById('res-rec').innerText = data.recommendation;
-    document.getElementById('res-meta').innerHTML =
-        `🌤 <b>METAR:</b> ${data.weather_summary}<br>` +
-        `🛡 <b>Небо:</b> ${data.airspace_status}<br>` +
-        `⚡ <b>Время ответа API:</b> ${data.inference_time_ms} мс`;
-}
-
-async function loadHubs() {
-    const res = await fetch('/api/v1/airports');
-    const data = await res.json();
-    const container = document.getElementById('hubs-list');
-    container.innerHTML = data.airports.map(a =>
-        `<div class="hub-item">
-            <b>${a.name} (${a.iata})</b> — ${a.temp_c}°C, ветер ${a.wind_speed_ms} м/с<br>
-            <span style="color:${a.airspace_restriction_flag ? '#dc2626' : '#059669'}; font-size:12px;">
-                ${a.airspace_restriction_flag ? '⚠️ Ограничения неба (Ковёр)' : '✅ Штатный режим'}
-            </span>
-        </div>`
-    ).join('');
-}
-
-async function refreshHubs() {
-    document.getElementById('hubs-list').innerText = 'Запрос к NOAA METAR и новостям РФ...';
-    await fetch('/api/v1/refresh-features', {method: 'POST'});
-    await loadHubs();
-}
+const DAYS_SHORT=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
+const DESTS={RF:[{c:"AER",l:"Сочи (AER)"},{c:"OVB",l:"Новосибирск (OVB)"},{c:"SVO",l:"Москва (SVO)"},{c:"LED",l:"Санкт-Петербург (LED)"},{c:"KGD",l:"Калининград (KGD)"},{c:"MRV",l:"Мин. Воды (MRV)"},{c:"KZN",l:"Казань (KZN)"},{c:"SVX",l:"Екатеринбург (SVX)"}],WORLD:[{c:"CN",l:"🇨🇳 Китай (Пекин / Шанхай)"},{c:"TR",l:"🇹🇷 Турция (Стамбул / Анталья)"},{c:"AE",l:"🇦🇪 ОАЭ (Дубай / Абу-Даби)"},{c:"TH",l:"🇹🇭 Таиланд (Пхукет / Бангкок)"},{c:"EG",l:"🇪🇬 Египет (Хургада / Шарм)"},{c:"UZ",l:"🇺🇿 Узбекистан (Ташкент)"},{c:"KZ",l:"🇰🇿 Казахстан (Алматы / Астана)"},{c:"BY",l:"🇧🇾 Беларусь (Минск)"}]};
+const AIRLINES_BY_DEST={RF:[["S7","S7 Airlines"],["SU","Аэрофлот"],["FV","Россия"],["HZ","Аврора"],["DP","Победа"],["U6","Уральские авиалинии"],["UT","ЮТэйр"]],CN:[["CA","Air China"],["MU","China Eastern"],["CZ","China Southern"],["SU","Аэрофлот"],["S7","S7 Airlines"],["HZ","Аврора"],["U6","Уральские авиалинии"]],TR:[["TK","Turkish Airlines"],["SU","Аэрофлот"],["S7","S7 Airlines"],["DP","Победа"],["U6","Уральские авиалинии"],["ZF","AZUR air"],["UT","ЮТэйр"]],AE:[["EK","Emirates"],["FZ","flydubai"],["SU","Аэрофлот"],["S7","S7 Airlines"],["DP","Победа"],["U6","Уральские авиалинии"]],TH:[["SU","Аэрофлот"],["S7","S7 Airlines"],["ZF","AZUR air"]],EG:[["SU","Аэрофлот"],["ZF","AZUR air"],["U6","Уральские авиалинии"]],UZ:[["SU","Аэрофлот"],["S7","S7 Airlines"],["U6","Уральские авиалинии"],["UT","ЮТэйр"]],KZ:[["SU","Аэрофлот"],["S7","S7 Airlines"],["U6","Уральские авиалинии"]],BY:[["SU","Аэрофлот"],["FV","Россия"],["DP","Победа"]]};
+let curScope='RF',rData=null;
+function toggleBox(id){const el=document.getElementById(id);el.style.display=el.style.display==='none'?'block':'none'}
+function filterAirlines(){const d=document.getElementById('dest').value,list=curScope==='RF'?AIRLINES_BY_DEST.RF:(AIRLINES_BY_DEST[d]||AIRLINES_BY_DEST.RF);document.getElementById('airline').innerHTML=list.map(x=>`<option value="${x[0]}">${x[1]} (${x[0]})</option>`).join('')}
+function setScope(s){curScope=s;document.getElementById('btn-rf').classList.toggle('active',s==='RF');document.getElementById('btn-world').classList.toggle('active',s==='WORLD');document.getElementById('dest').innerHTML=DESTS[s].map(x=>`<option value="${x.c}">${x.l}</option>`).join('');filterAirlines()}
+function updateDay(){const v=document.getElementById('flight_date').value;if(v)document.getElementById('day-badge').innerText=DAYS_SHORT[new Date(v+'T12:00:00').getDay()]}
+function showTab(n,el){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');['check','radar','board','alerts'].forEach(k=>document.getElementById('tab-'+k).style.display=k===n?'block':'none');if(n==='radar')loadRadar();if(n==='board')searchFlight();if(n==='alerts')loadAlerts()}
+async function checkFlight(){const h=parseInt(document.getElementById('ch').value)||0,m=parseInt(document.getElementById('cm').value)||0,tot=Math.max(20,h*60+m);const p={airline:document.getElementById('airline').value,first_origin:document.getElementById('first_origin').value,origin:document.getElementById('hub').value,dest:document.getElementById('dest').value,flight_date:document.getElementById('flight_date').value,sched_dep_hour:parseInt(document.getElementById('hour').value),connection_time_min:tot,simulate_carpet_plan:document.getElementById('carpet').checked};const r=await fetch('/api/v1/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});const d=await r.json();const c=document.getElementById('result');c.style.display='block';const okBuf=d.verdict_title.includes('СОБЛЮДЕНА');c.className='res '+((d.is_high_risk&&!okBuf)?'r-high':'r-low');document.getElementById('res-title').innerText=d.verdict_title;document.getElementById('res-rec').innerHTML=d.recommendation.replace(/\n/g,'<br>');document.getElementById('res-factors').innerHTML=d.ai_factors.map(f=>`<li>${f}</li>`).join('');document.getElementById('res-meta').innerHTML=`📅 <b>День:</b> ${d.day_name} | ⏱ <b>Стыковка:</b> ${h} ч ${m} мин<br>🛫 <b>Вылет (${p.first_origin}):</b> ${d.first_origin_weather}<br>🔄 <b>Хаб (${p.origin}):</b> ${d.weather_summary}<br>🛡 <b>Небо:</b> ${d.airspace_status} (${d.inference_time_ms} мс)`;const ob=document.getElementById('opt-box');if(d.optimal_slot_advice){ob.style.display='block';ob.innerHTML=`💡 <b>Рекомендация ИИ:</b><br>${d.optimal_slot_advice}`}else{ob.style.display='none'}}
+async function loadRadar(){const hub=document.getElementById('radar_hub').value,todayStr=new Date().toISOString().slice(0,10);const r=await fetch(`/api/v1/radar/${hub}?base_date=${todayStr}`);rData=await r.json();const st=rData.insights.avg_delay;document.getElementById('t-stats').innerHTML=`Задержка: ~${st} мин<br>Отмены: ${rData.insights.cancel_rate}`;document.getElementById('t-icons').innerText=rData.active_icons.join(', ');updW()}
+function updW(){if(!rData)return;const i=parseInt(document.getElementById('w-sl').value),it=rData.weekly[i],lbl=it.is_today?`Сегодня (${it.day_short})`:`${it.date} (${it.day_short})`;document.getElementById('w-val').innerText=lbl;document.getElementById('h-day').innerText=lbl;document.getElementById('t-best-lbl').innerText=`🟢 Лучшее (${it.day_short})`;document.getElementById('t-best').innerText=rData.insights.best_window;document.getElementById('t-worst-lbl').innerText=`🔴 Опасное (${it.day_short})`;document.getElementById('t-worst').innerText=rData.insights.worst_window;const el=document.getElementById('w-risk');el.innerText=`Риск: ${it.risk_pct}%`;el.style.color=it.risk_pct>=30?'#fb7185':'#2dd4bf';document.getElementById('w-conf').innerText=`Точность модели: ${it.confidence_pct}%`;updH()}
+function updH(){if(!rData)return;const wi=parseInt(document.getElementById('w-sl').value),h=parseInt(document.getElementById('h-sl').value),hrs=rData.weekly[wi].hourly,it=hrs[h];document.getElementById('h-val').innerText=String(h).padStart(2,'0')+':00';const el=document.getElementById('h-risk');el.innerText=`Риск: ${it.risk_pct}%`;el.style.color=it.risk_pct>=30?'#fb7185':'#2dd4bf';document.getElementById('c-slot').innerText=`${String(h).padStart(2,'0')}:00, ${rData.weekly[wi].day_short}`;const cel=document.getElementById('c-risk');cel.innerText=`${it.carpet_pct}% ▾`;cel.style.color=it.carpet_pct>=15?'#fb7185':'#2dd4bf';document.getElementById('h-bars').innerHTML=hrs.map((x,i)=>`<div class="bar" style="height:${Math.max(14,Math.min(100,x.risk_pct*1.4))}%;background:${i===h?'#a855f7':(x.risk_pct>=30?'rgba(244,63,94,.55)':'rgba(45,212,191,.35)')}"></div>`).join('')}
+function quickFlight(f){document.getElementById('fnum').value=f;searchFlight()}
+function renderAlertCard(a){const cls=a.level==='HIGH'?'ah':(a.level==='WARN'?'aw':'aok');const lns=a.lines.map(x=>`<div class="alrt-ln">${x}</div>`).join('');return `<div class="alrt ${cls}"><div class="alrt-hd">${a.airport}<br>${a.reason}</div>${lns}</div>`}
+async function searchFlight(){const q=document.getElementById('fnum').value.trim();if(!q)return;const r=await fetch(`/api/v1/flight-status/${encodeURIComponent(q)}`);const d=await r.json();const box=document.getElementById('board-res');box.style.display='block';const col=d.is_delayed?'#fb7185':'#2dd4bf';const bars=d.week_delays.map(m=>`<div class="bar" style="height:${Math.max(15,Math.min(100,m*1.8))}%;background:${m>=25?'rgba(244,63,94,.65)':'rgba(45,212,191,.55)'}" title="${m} мин"></div>`).join('');box.innerHTML=`<div class="shdr"><span>✈️ ${d.flight} (${d.route})</span><span style="color:${col};font-size:11px">${d.local_time}</span></div><div style="font-size:12.5px;font-weight:600;color:${col};margin-bottom:6px">${d.status}</div><div style="font-size:11.5px;color:#cbd5e1;line-height:1.45">📍 Вылет: <b>${d.city_name} (${d.hub})</b> • ${d.weather}<br>📊 Вовремя (7 дн.): <b>${d.on_time_pct}%</b> | Ср. задержка: <b>${d.avg_delay_7d} мин</b></div><div class="slbl" style="margin-top:8px">Задержки рейса за последние 7 дней</div><div class="bars" style="height:36px">${bars}</div>`}
+async function loadAlerts(){const r=await fetch('/api/v1/alerts'),d=await r.json(),lb=document.getElementById('live-al');if(d.live_alerts.length===0){lb.className='';lb.innerHTML=`<div class="alrt" style="background:rgba(16,185,129,.12);border:1px solid rgba(52,211,153,.35)">✅ Критических сбоев и плана «Ковёр» сейчас нет.</div>`}else{lb.className='alrt-grid';lb.innerHTML=d.live_alerts.map(renderAlertCard).join('')}document.getElementById('demo-al').innerHTML=d.demo_examples.map(renderAlertCard).join('')}
+async function refAlerts(){const lb=document.getElementById('live-al');lb.className='';lb.innerHTML='<div style="font-size:11px;color:#94a3b8;white-space:nowrap;padding:4px 0">⏳ Запрос к метеосводкам и новостям...</div>';await fetch('/api/v1/refresh-features',{method:'POST'});await loadAlerts()}
+async function toggleHubAnalytics(){const box=document.getElementById('hub-analytics-box');if(box.style.display==='block'){box.style.display='none';return}box.style.display='block';box.innerHTML='<div style="font-size:11px;color:#94a3b8">Загрузка аналитики хабов...</div>';const r=await fetch('/api/v1/hub-carpet-stats'),d=await r.json();box.innerHTML=d.hubs.map(h=>`<div style="margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid rgba(255,255,255,.06);font-size:11px"><div style="display:flex;justify-content:space-between;color:#fff;font-weight:600"><span>${h.city}</span><span style="color:#fb7185">~${h.avg_dur_min} мин</span></div><div style="color:#cbd5e1;margin:2px 0 4px">📅 Дни: <b>${h.peak_days}</b> • 🕒 Время: <b>${h.peak_hours}</b></div><div style="height:5px;background:#23283d;border-radius:4px;overflow:hidden"><div style="width:${Math.min(100,h.share_pct*3)}%;height:100%;background:linear-gradient(90deg,#8b5cf6,#f43f5e)"></div></div></div>`).join('')}
+setScope('RF');updateDay();
 </script>
 </body>
 </html>

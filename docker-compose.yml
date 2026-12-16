@@ -46,6 +46,8 @@ services:
     container_name: delaycheck_webapp
     ports:
       - "8000:8000"
+    volumes:
+      - ./api:/app/api
     environment:
       DATABASE_URL: postgresql://aeroguard:aeroguard_pass@postgres:5432/aeroguard_db
       REDIS_HOST: redis
