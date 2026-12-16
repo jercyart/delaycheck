@@ -27,7 +27,7 @@ services:
     mem_limit: 128m
 
   redpanda:
-    image: https://redpanda.com
+    image: redpandadata/redpanda:v24.1.4
     container_name: delaycheck_kafka
     command:
       - redpanda
