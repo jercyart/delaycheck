@@ -2,7 +2,7 @@ import os
 import numpy as np
 import pandas as pd
 
-def generate_rf_flights_dataset(n_rows: int = 30000, seed: int = 42) -> pd.DataFrame:
+def generate_rf_flights_dataset(n_rows: int = 30000, seed: int = 42, output_path: str = "data/raw/rf_flights_raw.csv") -> pd.DataFrame:
     rng = np.random.default_rng(seed)
 
     airlines = ["SU", "S7", "DP", "U6", "UT"]
@@ -100,8 +100,7 @@ def generate_rf_flights_dataset(n_rows: int = 30000, seed: int = 42) -> pd.DataF
     duplicates = df.sample(n=150, random_state=seed)
     df = pd.concat([df, duplicates], ignore_index=True)
 
-    os.makedirs("data/raw", exist_ok=True)
-    output_path = "data/raw/rf_flights_raw.csv"
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
     df.to_csv(output_path, index=False)
     print(f"Датасет сохранен: {output_path} ({len(df)} строк)")
     return df

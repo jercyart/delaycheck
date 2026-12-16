@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DelayCheck RU — Мобильный помощник авиапассажира</title>
+    <style>
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        body { background: #0f172a; margin: 0; padding: 16px; display: flex; justify-content: center; color: #1e293b; }
+        .phone-frame { width: 100%; max-width: 420px; background: #f8fafc; border-radius: 32px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.6); border: 6px solid #334155; }
+        .header { background: linear-gradient(135deg, #1d4ed8, #0284c7); color: white; padding: 20px; text-align: center; }
+        .header h1 { margin: 0; font-size: 20px; }
+        .header p { margin: 4px 0 0; font-size: 12px; opacity: 0.9; }
+        .tabs { display: flex; background: #e2e8f0; padding: 4px; margin: 12px; border-radius: 12px; }
+        .tab { flex: 1; text-align: center; padding: 8px; font-size: 13px; font-weight: 600; border-radius: 9px; cursor: pointer; color: #475569; }
+        .tab.active { background: white; color: #1d4ed8; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .content { padding: 0 16px 20px; }
+        .field { margin-bottom: 12px; }
+        label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+        select, input[type=number] { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 12px; font-size: 14px; background: white; }
+        .row { display: flex; gap: 10px; }
+        .row .field { flex: 1; }
+        .checkbox-row { display: flex; align-items: center; gap: 8px; background: #fff1f2; padding: 10px; border-radius: 12px; border: 1px solid #fecdd3; margin-bottom: 14px; font-size: 13px; color: #9f1239; }
+        button.primary { width: 100%; background: #1d4ed8; color: white; border: none; padding: 14px; border-radius: 14px; font-size: 15px; font-weight: 600; cursor: pointer; }
+        button.secondary { width: 100%; background: #e2e8f0; color: #1e293b; border: none; padding: 10px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; margin-bottom: 10px; }
+        .result-card { margin-top: 16px; padding: 16px; border-radius: 16px; display: none; }
+        .risk-low { background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; }
+        .risk-high { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
+        .result-title { font-weight: 700; font-size: 16px; margin-bottom: 6px; }
+        .meta { font-size: 12px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(0,0,0,0.15); }
+        .hub-item { background: white; padding: 10px 12px; border-radius: 12px; margin-bottom: 8px; border: 1px solid #e2e8f0; font-size: 13px; }
+        .ab-box { background: white; padding: 14px; border-radius: 14px; border: 1px solid #e2e8f0; font-size: 13px; line-height: 1.5; }
+    </style>
+</head>
+<body>
+<div class="phone-frame">
+    <div class="header">
+        <h1>✈️ DelayCheck RU</h1>
+        <p>Умный контроль стыковок • METAR + Росавиация + ML</p>
+    </div>
+    <div class="tabs">
+        <div class="tab active" onclick="showTab('check', this)">Стыковка</div>
+        <div class="tab" onclick="showTab('hubs', this)">Хабы РФ</div>
+        <div class="tab" onclick="showTab('ab', this)">A/B-тест</div>
+    </div>
+
+    <div id="tab-check" class="content">
+        <div class="row">
+            <div class="field">
+                <label>Авиакомпания</label>
+                <select id="airline">
+                    <option value="S7">S7 Airlines (S7)</option>
+                    <option value="SU">Аэрофлот (SU)</option>
+                    <option value="DP">Победа (DP)</option>
+                    <option value="U6">Уральские (U6)</option>
+                    <option value="UT">ЮТэйр (UT)</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>Час вылета</label>
+                <input type="number" id="hour" value="19" min="0" max="23">
+            </div>
+        </div>
+        <div class="row">
+            <div class="field">
+                <label>Аэропорт пересадки</label>
+                <select id="origin">
+                    <option value="SVO">Шереметьево (SVO)</option>
+                    <option value="OVB">Толмачёво (OVB)</option>
+                    <option value="LED">Пулково (LED)</option>
+                    <option value="DME">Домодедово (DME)</option>
+                    <option value="AER">Сочи (AER)</option>
+                    <option value="KZN">Казань (KZN)</option>
+                    <option value="MRV">Мин. Воды (MRV)</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>Куда летим</label>
+                <select id="dest">
+                    <option value="AER">Сочи (AER)</option>
+                    <option value="OVB">Толмачёво (OVB)</option>
+                    <option value="SVO">Шереметьево (SVO)</option>
+                    <option value="LED">Пулково (LED)</option>
+                    <option value="KGD">Калининград (KGD)</option>
+                </select>
+            </div>
+        </div>
+        <div class="field">
+            <label>Длительность стыковки (минут)</label>
+            <input type="number" id="conn" value="75" min="20" max="600">
+        </div>
+        <div class="checkbox-row">
+            <input type="checkbox" id="carpet">
+            <label for="carpet" style="margin:0; color:#9f1239;">Симулировать план «Ковёр» (ограничения неба)</label>
+        </div>
+        <button class="primary" onclick="checkFlight()">Оценить надёжность стыковки</button>
+        <div id="result" class="result-card">
+            <div id="res-title" class="result-title"></div>
+            <div id="res-rec"></div>
+            <div id="res-meta" class="meta"></div>
+        </div>
+    </div>
+
+    <div id="tab-hubs" class="content" style="display:none;">
+        <button class="secondary" onclick="refreshHubs()">🔄 Обновить сводки METAR и новости РФ</button>
+        <div id="hubs-list">Загрузка данных из Redis...</div>
+    </div>
+
+    <div id="tab-ab" class="content" style="display:none;">
+        <div class="ab-box">
+            <b>📊 Результаты A/B-теста (5 980 перелётов):</b><br><br>
+            • <b>Группа A (правило агрегатора &lt; 60 мин):</b><br>
+            Спасено стыковок: <b>23.86%</b><br>
+            Потери на пассажира: <b>1 883.88 ₽</b><br><br>
+            • <b>Группа B (DelayCheck ML, порог 0.30):</b><br>
+            Спасено стыковок: <b>81.54% (+3.4x)</b><br>
+            Потери на пассажира: <b>637.76 ₽ (-1 246 ₽)</b><br><br>
+            • <b>Статистическая значимость:</b><br>
+            Z = 18.69, p-value = 5.60e-78 (подтверждено).
+        </div>
+    </div>
+</div>
+
+<script>
+function showTab(name, el) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('tab-check').style.display = name === 'check' ? 'block' : 'none';
+    document.getElementById('tab-hubs').style.display = name === 'hubs' ? 'block' : 'none';
+    document.getElementById('tab-ab').style.display = name === 'ab' ? 'block' : 'none';
+    if (name === 'hubs') loadHubs();
+}
+
+async function checkFlight() {
+    const payload = {
+        airline: document.getElementById('airline').value,
+        origin: document.getElementById('origin').value,
+        dest: document.getElementById('dest').value,
+        sched_dep_hour: parseInt(document.getElementById('hour').value),
+        connection_time_min: parseInt(document.getElementById('conn').value),
+        simulate_carpet_plan: document.getElementById('carpet').checked
+    };
+    const res = await fetch('/api/v1/predict', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    const card = document.getElementById('result');
+    card.style.display = 'block';
+    card.className = 'result-card ' + (data.is_high_risk ? 'risk-high' : 'risk-low');
+    document.getElementById('res-title').innerText = data.verdict_title;
+    document.getElementById('res-rec').innerText = data.recommendation;
+    document.getElementById('res-meta').innerHTML =
+        `🌤 <b>METAR:</b> ${data.weather_summary}<br>` +
+        `🛡 <b>Небо:</b> ${data.airspace_status}<br>` +
+        `⚡ <b>Время ответа API:</b> ${data.inference_time_ms} мс`;
+}
+
+async function loadHubs() {
+    const res = await fetch('/api/v1/airports');
+    const data = await res.json();
+    const container = document.getElementById('hubs-list');
+    container.innerHTML = data.airports.map(a =>
+        `<div class="hub-item">
+            <b>${a.name} (${a.iata})</b> — ${a.temp_c}°C, ветер ${a.wind_speed_ms} м/с<br>
+            <span style="color:${a.airspace_restriction_flag ? '#dc2626' : '#059669'}; font-size:12px;">
+                ${a.airspace_restriction_flag ? '⚠️ Ограничения неба (Ковёр)' : '✅ Штатный режим'}
+            </span>
+        </div>`
+    ).join('');
+}
+
+async function refreshHubs() {
+    document.getElementById('hubs-list').innerText = 'Запрос к NOAA METAR и новостям РФ...';
+    await fetch('/api/v1/refresh-features', {method: 'POST'});
+    await loadHubs();
+}
+</script>
+</body>
+</html>

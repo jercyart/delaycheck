@@ -1,0 +1,61 @@
+# весь стек (PostgreSQL + Redis + Redpanda/Kafka + FastAPI Mobile Web App), 
+# жёсткие лимиты памяти (mem_limit) (в связи с моими ограничениями по ПК)
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: delaycheck_postgres
+    environment:
+      POSTGRES_USER: aeroguard
+      POSTGRES_PASSWORD: aeroguard_pass
+      POSTGRES_DB: aeroguard_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./sql/init_layers.sql:/docker-entrypoint-initdb.d/init_layers.sql
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aeroguard -d aeroguard_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: delaycheck_redis
+    ports:
+      - "6379:6379"
+    mem_limit: 128m
+
+  redpanda:
+    image: https://redpanda.com
+    container_name: delaycheck_kafka
+    command:
+      - redpanda
+      - start
+      - --smp 1
+      - --memory 256M
+      - --overprovisioned
+      - --kafka-addr internal://0.0.0.0:29092,external://0.0.0.0:9092
+      - --advertise-kafka-addr internal://redpanda:29092,external://localhost:9092
+    ports:
+      - "9092:9092"
+    mem_limit: 400m
+
+  webapp:
+    build: .
+    container_name: delaycheck_webapp
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://aeroguard:aeroguard_pass@postgres:5432/aeroguard_db
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      KAFKA_BOOTSTRAP_SERVERS: redpanda:29092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      redpanda:
+        condition: service_started
+    mem_limit: 512m

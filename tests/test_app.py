@@ -1,0 +1,149 @@
+import pytest
+from fastapi.testclient import TestClient
+from unittest.mock import patch
+from api.main import app
+from src.data.build_dataset import generate_rf_flights_dataset
+from src.data.scrape_realtime import RF_AIRPORTS, collect_all_airport_conditions
+
+client = TestClient(app)
+
+def test_dataset_generator_structure():
+    assert len(RF_AIRPORTS) == 10
+    assert "OVB" in RF_AIRPORTS
+    assert "SVO" in RF_AIRPORTS
+
+def test_health_endpoint():
+    resp = client.get("/health")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "ok"
+    assert data["model_loaded"] is True
+
+def test_mobile_webapp_ui():
+    resp = client.get("/")
+    assert resp.status_code == 200
+    assert "DelayCheck RU" in resp.text
+
+@patch("api.main.feature_store.get_online_features")
+def test_predict_safe_connection(mock_features):
+    mock_features.return_value = {
+        "temp_c": 15.0,
+        "wind_speed_ms": 2.0,
+        "visibility_m": 10000,
+        "precipitation_mm": 0.0,
+        "airspace_restriction_flag": 0
+    }
+    payload = {
+        "airline": "SU",
+        "origin": "OVB",
+        "dest": "AER",
+        "sched_dep_hour": 12,
+        "connection_time_min": 240,
+        "distance_km": 3360,
+        "day_of_week": 2,
+        "month": 7,
+        "simulate_carpet_plan": False
+    }
+    resp = client.post("/api/v1/predict", json=payload)
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["is_high_risk"] is False
+    assert body["inference_time_ms"] < 200
+
+@patch("api.main.feature_store.get_online_features")
+def test_predict_carpet_plan_high_risk(mock_features):
+    mock_features.return_value = {
+        "temp_c": -10.0,
+        "wind_speed_ms": 14.0,
+        "visibility_m": 1200,
+        "precipitation_mm": 4.0,
+        "airspace_restriction_flag": 0
+    }
+    payload = {
+        "airline": "U6",
+        "origin": "SVO",
+        "dest": "AER",
+        "sched_dep_hour": 19,
+        "connection_time_min": 55,
+        "distance_km": 1360,
+        "day_of_week": 4,
+        "month": 12,
+        "simulate_carpet_plan": True
+    }
+    resp = client.post("/api/v1/predict", json=payload)
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["is_high_risk"] is True
+    assert "Ковёр" in body["verdict_title"]
+
+@patch("src.data.scrape_realtime.fetch_metar_weather")
+@patch("src.data.scrape_realtime.scrape_airspace_restrictions")
+def test_scraper_pipeline(mock_news, mock_metar):
+    mock_metar.return_value = {
+        "temp_c": -5.0, "wind_speed_ms": 5.0, "visibility_m": 8000, "precipitation_mm": 0.0, "metar_raw": "TEST"
+    }
+    mock_news.return_value = ["в аэропорту шереметьево введен план ковёр и временные ограничения"]
+    res = collect_all_airport_conditions()
+    svo = next(x for x in res if x["airport_iata"] == "SVO")
+    assert svo["airspace_restriction_flag"] == 1
+
+@patch("src.feature_store.collect_all_airport_conditions")
+def test_feature_store_fallback(mock_collect):
+    from src.feature_store import OnlineFeatureStore
+    store = OnlineFeatureStore(redis_host="nonexistent_host_test")
+    fallback = store.get_online_features("SVO")
+    assert fallback["airport_iata"] == "SVO"
+
+def test_etl_mappings():
+    from src.etl_pipeline import AIRLINE_MAP, AIRPORT_MAP
+    assert AIRLINE_MAP["SU"] == 0
+    assert AIRPORT_MAP["OVB"] == 4
+
+@patch("src.etl_pipeline.pd.DataFrame.to_sql")
+@patch("src.etl_pipeline.pd.read_sql")
+@patch("src.etl_pipeline.create_engine")
+def test_etl_pipeline_execution(mock_engine, mock_read_sql, mock_to_sql, tmp_path):
+    import pandas as pd
+    from src.etl_pipeline import run_etl
+    mock_read_sql.return_value = pd.DataFrame([{"airport_iata": "SVO", "disruption_rate": 0.18}])
+    sample_csv = tmp_path / "sample.csv"
+    df = pd.DataFrame([
+        {
+            "flight_id": "RF_000001", "flight_date": "2025-12-10", "airline": "SU",
+            "origin": "SVO", "dest": "AER", "sched_dep_hour": 18, "distance_km": 1360,
+            "connection_time_min": 75, "origin_wind_ms": 6.0, "origin_visibility_m": 8000,
+            "origin_precip_mm": 0.0, "airspace_restriction_flag": 0, "dep_delay_min": 12.0, "cancelled": 0
+        }
+    ])
+    df.to_csv(sample_csv, index=False)
+    run_etl(str(sample_csv))
+    assert mock_to_sql.called
+
+@patch("src.feature_store.collect_all_airport_conditions")
+def test_feature_store_materialize_mock(mock_collect):
+    from unittest.mock import MagicMock
+    from src.feature_store import OnlineFeatureStore
+    mock_collect.return_value = [
+        {"airport_iata": "OVB", "airport_name": "Толмачёво", "temp_c": -17.0, "wind_speed_ms": 4.0, "visibility_m": 10000, "precipitation_mm": 0.0, "airspace_restriction_flag": 0}
+    ]
+    store = OnlineFeatureStore()
+    store.client = MagicMock()
+    count = store.materialize_from_postgres_and_web()
+    assert count == 1
+    
+def test_dataset_generator_isolated(tmp_path):
+    temp_file = tmp_path / "isolated_flights.csv"
+    df = generate_rf_flights_dataset(n_rows=200, seed=7, output_path=str(temp_file))
+    assert temp_file.exists()
+    assert len(df) == 350
+
+@patch("src.feature_store.collect_all_airport_conditions")
+def test_feature_store_materialize_mock(mock_collect):
+    from unittest.mock import MagicMock
+    from src.feature_store import OnlineFeatureStore
+    mock_collect.return_value = [
+        {"airport_iata": "OVB", "airport_name": "Толмачёво", "temp_c": -17.0, "wind_speed_ms": 4.0, "visibility_m": 10000, "precipitation_mm": 0.0, "airspace_restriction_flag": 0}
+    ]
+    store = OnlineFeatureStore()
+    store.client = MagicMock()
+    assert store.materialize_from_postgres_and_web() == 1

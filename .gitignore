@@ -3,7 +3,6 @@ __pycache__/
 .venv/
 venv/
 .env
-*.pkl
 *.cbm
 data/raw/*.csv
 data/processed/*.csv
