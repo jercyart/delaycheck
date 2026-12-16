@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+*.pkl
+*.cbm
+data/raw/*.csv
+data/processed/*.csv
+.pytest_cache/
+.coverage
