@@ -5,16 +5,14 @@ services:
     image: postgres:15-alpine
     container_name: delaycheck_postgres
     environment:
-      POSTGRES_USER: aeroguard
-      POSTGRES_PASSWORD: aeroguard_pass
-      POSTGRES_DB: aeroguard_db
-    ports:
-      - "5432:5432"
+      POSTGRES_USER: ${POSTGRES_USER:-aeroguard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aeroguard_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-aeroguard_db}
     volumes:
       - ./sql/init_layers.sql:/docker-entrypoint-initdb.d/init_layers.sql
     mem_limit: 256m
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U aeroguard -d aeroguard_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aeroguard} -d ${POSTGRES_DB:-aeroguard_db}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -22,8 +20,6 @@ services:
   redis:
     image: redis:7-alpine
     container_name: delaycheck_redis
-    ports:
-      - "6379:6379"
     mem_limit: 128m
 
   redpanda:
@@ -37,8 +33,6 @@ services:
       - --overprovisioned
       - --kafka-addr internal://0.0.0.0:29092,external://0.0.0.0:9092
       - --advertise-kafka-addr internal://redpanda:29092,external://localhost:9092
-    ports:
-      - "9092:9092"
     mem_limit: 400m
 
   webapp:
@@ -49,10 +43,11 @@ services:
     volumes:
       - ./api:/app/api
     environment:
-      DATABASE_URL: postgresql://aeroguard:aeroguard_pass@postgres:5432/aeroguard_db
+      DATABASE_URL: postgresql://${POSTGRES_USER:-aeroguard}:${POSTGRES_PASSWORD:-aeroguard_pass}@postgres:5432/${POSTGRES_DB:-aeroguard_db}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       KAFKA_BOOTSTRAP_SERVERS: redpanda:29092
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-delaycheck_secure_key}
     depends_on:
       postgres:
         condition: service_healthy

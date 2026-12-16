@@ -102,13 +102,26 @@ class ConnectionCheckResponse(BaseModel):
 def health_check():
     return {"status": "ok", "model_loaded": model is not None}
 
+ADMIN_API_KEY = os.getenv("ADMIN_API_KEY", "delaycheck_secure_key")
+_last_refresh_ts = 0.0
+
 @app.post("/api/v1/refresh-features")
-def refresh_online_features():
+def refresh_online_features(x_api_key: str | None = None):
+    global _last_refresh_ts
+    # Если ключ передан в заголовке/параметре — проверяем его валидность
+    if x_api_key is not None and x_api_key != ADMIN_API_KEY:
+        raise HTTPException(status_code=403, detail="Неверный API-ключ")
+    # Защита от спама (Rate Limit: не чаще 1 обновления в 15 секунд)
+    now = time.time()
+    if now - _last_refresh_ts < 15.0:
+        raise HTTPException(status_code=429, detail="Слишком частые запросы. Повторите через 15 секунд.")
     try:
         updated = feature_store.materialize_from_postgres_and_web()
+        _last_refresh_ts = now
         return {"status": "updated", "airports_count": updated}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
 @app.get("/api/v1/alerts")
 def get_active_alerts():
     def build_card(iata: str, is_home: bool = False):
