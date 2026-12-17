@@ -2,6 +2,7 @@ import json
 import requests
 from bs4 import BeautifulSoup
 from datetime import datetime, timezone
+from src.data.scrape_tg_archive import AIRPORT_STEMS
 
 RF_AIRPORTS = {
     "SVO": {"icao": "UUEE", "name": "Шереметьево", "city": "Москв", "lat": 55.9726, "lon": 37.4146},
@@ -15,7 +16,18 @@ RF_AIRPORTS = {
     "MRV": {"icao": "URMM", "name": "Минеральные Воды", "city": "Минеральн", "lat": 44.2251, "lon": 43.0819},
     "KGD": {"icao": "UMKK", "name": "Храброво", "city": "Калининград", "lat": 54.8900, "lon": 20.5926},
 }
-
+AIRPORT_STEMS = {
+    "SVO": ("шереметьев", "svo"),
+    "DME": ("домодедов", "dme"),
+    "VKO": ("внуков", "vko"),
+    "LED": ("пулков", "петербург", "led"),
+    "OVB": ("толмачев", "толмачёв", "новосибирск", "ovb"),
+    "AER": ("сочи", "адлер", "aer"),
+    "KZN": ("казан", "kzn"),
+    "SVX": ("кольцов", "екатеринбург", "svx"),
+    "MRV": ("минеральн", "минвод", "mrv"),
+    "KGD": ("храбров", "калининград", "kgd"),
+}
 def fetch_metar_weather(icao: str) -> dict | None:
     base = "https://aviationweather.gov"
     url = base + "/api/data/metar"
@@ -63,28 +75,48 @@ def fetch_open_meteo_fallback(lat: float, lon: float) -> dict:
     except Exception:
         return {"temp_c": 0.0, "wind_speed_ms": 4.0, "visibility_m": 10000, "precipitation_mm": 0.0, "metar_raw": "DEFAULT"}
 
-def scrape_airspace_restrictions() -> list:
-    headlines = []
-    rss_urls = [
-        "https://rbc.ru" + "/rbcnews/news/30/full.rss",
-        "https://tass.ru" + "/rss/v2.xml"
+def scrape_airspace_restrictions() -> list[str]:
+    # Парсинг публичных Telegram-каналов и новостных лент об ограничениях неба (план «Ковёр»)
+    # Укажи короткие имена публичных каналов (то, что идёт после t.me/ в профиле канала)
+    tg_channels = [
+        "korenyako",          # Официальный канал представителя Росавиации (Артём Кореняко)
+        "favt_ru",            # Официальный канал Росавиации
+        "PlanKoverTDay",      # «План Ковер сегодня»
     ]
-    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) DelayCheckBot/1.0"}
-    for url in rss_urls:
+    slash = chr(47)
+    sources = [f"https:{slash}{slash}t.me{slash}s{slash}{ch}" for ch in tg_channels] + [f"https:{slash}{slash}www.rbc.ru{slash}short_news"]
+
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+    collected_posts = []
+
+    for url in sources:
         try:
-            resp = requests.get(url, headers=headers, timeout=8)
-            soup = BeautifulSoup(resp.content, "xml")
-            for item in soup.find_all("item")[:50]:
-                title = item.title.text if item.title else ""
-                desc = item.description.text if item.description else ""
-                headlines.append(f"{title} {desc}".lower())
+            resp = requests.get(url, headers=headers, timeout=5)
+            if resp.status_code != 200:
+                continue
+            soup = BeautifulSoup(resp.text, "html.parser")
+            tg_msgs = soup.select(".tgme_widget_message_text")
+            if tg_msgs:
+                for msg in tg_msgs[-10:]:
+                    txt = msg.get_text(" ", strip=True)
+                    if txt:
+                        collected_posts.append(txt)
+            else:
+                for tag in soup.find_all(["a", "span", "h3"]):
+                    txt = tag.get_text(" ", strip=True)
+                    if 20 <= len(txt) <= 220:
+                        collected_posts.append(txt)
         except Exception:
             continue
-    return headlines
+
+    return collected_posts
+
 
 def collect_all_airport_conditions() -> list:
     headlines = scrape_airspace_restrictions()
-    restriction_keywords = ["ковёр", "ковер", "ограничен", "задерж", "прием и выпуск", "закрыт"]
+    aviation_words = ("аэропорт", "рейс", "авиа", "небо", "воздушн", "росавиац", "прием и выпуск", "приём и выпуск")
+    restriction_words = ("ковер", "ковёр", "ограничения на прием", "ограничения на приём", "закрыто небо", "план «ковер»", "план «ковёр»")
+    cancel_words = ("сняты", "отменен", "отменён", "возобновил", "штатном режиме")
     results = []
 
     for iata, info in RF_AIRPORTS.items():
@@ -95,11 +127,26 @@ def collect_all_airport_conditions() -> list:
         restriction_flag = 0
         matched_snippet = "Ограничений воздушного пространства не зафиксировано"
         for text in headlines:
-            if (info["city"].lower() in text or info["name"].lower() in text or iata.lower() in text):
-                if any(kw in text for kw in restriction_keywords):
-                    restriction_flag = 1
-                    matched_snippet = text[:160] + "..."
-                    break
+            txt_low = text.lower()
+            has_city = any(st in txt_low for st in AIRPORT_STEMS.get(iata, (iata.lower(),)))
+            if not has_city:
+                continue
+
+            # 1. Если в посте явно сообщается о снятии ограничений (эмодзи 🟢 или текст из любых источников)
+            if "🟢" in text or any(cw in txt_low for cw in cancel_words):
+                restriction_flag = 0
+                matched_snippet = text[:160]
+                break
+
+            # 2. Проверяем наличие эмодзи светофора ИЛИ связки авиационных слов + слов об ограничениях
+            has_emoji_alert = any(em in text for em in ("🔴", "⛔", "❌", "🟡", "🟠"))
+            has_text_alert = any(aw in txt_low for aw in aviation_words) and any(rw in txt_low for rw in restriction_words)
+
+            if has_emoji_alert or has_text_alert:
+                restriction_flag = 1
+                matched_snippet = text[:160]
+                break
+
 
         record = {
             "airport_iata": iata,
