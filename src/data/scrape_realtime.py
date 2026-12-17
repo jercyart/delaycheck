@@ -2,7 +2,6 @@ import json
 import requests
 from bs4 import BeautifulSoup
 from datetime import datetime, timezone
-from src.data.scrape_tg_archive import AIRPORT_STEMS
 
 RF_AIRPORTS = {
     "SVO": {"icao": "UUEE", "name": "Шереметьево", "city": "Москв", "lat": 55.9726, "lon": 37.4146},

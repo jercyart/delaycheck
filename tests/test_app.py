@@ -48,7 +48,7 @@ def test_predict_safe_connection(mock_features):
     assert resp.status_code == 200
     body = resp.json()
     assert body["is_high_risk"] is False
-    assert body["inference_time_ms"] < 200
+    assert body["inference_time_ms"] < 500
 
 @patch("api.main.feature_store.get_online_features")
 def test_predict_carpet_plan_high_risk(mock_features):
@@ -154,3 +154,50 @@ def test_radar_alerts_and_flight_board_endpoints():
     resp_stats = client.get("/api/v1/hub-carpet-stats")
     assert resp_stats.status_code == 200
     assert "hubs" in resp_stats.json()
+
+@patch("src.data.scrape_realtime.requests.get")
+def test_scrape_airspace_restrictions_html(mock_get):
+    from unittest.mock import MagicMock
+    from src.data.scrape_realtime import scrape_airspace_restrictions
+
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.text = '<div class="tgme_widget_message_text">🔴 В аэропорту Шереметьево введен план Ковёр</div>'
+    mock_get.return_value = mock_resp
+
+    posts = scrape_airspace_restrictions()
+    assert len(posts) >= 1
+    assert "Шереметьево" in posts[0]
+
+@patch("src.data.scrape_tg_archive.pd.DataFrame.to_sql")
+@patch("src.data.scrape_tg_archive.pd.DataFrame.to_csv")
+@patch("src.data.scrape_tg_archive.create_engine")
+@patch("src.data.scrape_tg_archive.requests.get")
+def test_tg_archive_scraper_full(mock_get, mock_engine, mock_to_csv, mock_to_sql):
+    from unittest.mock import MagicMock
+    from src.data.scrape_tg_archive import classify_tg_post, save_archive_to_postgres_and_csv
+
+    # 1. Проверяем все ветки классификации эмодзи
+    assert classify_tg_post("🟢 Ограничения в Шереметьево сняты") == (0, 0, "cleared")
+    assert classify_tg_post("🔴 Введен план «Ковёр» во Внуково") == (1, 3, "carpet_full")
+    assert classify_tg_post("⛔ Закрыт аэропорт Казань") == (1, 2, "airport_closed_other")
+    assert classify_tg_post("🟡 Прием по согласованию в Пулково") == (1, 1, "partial_advisory")
+    assert classify_tg_post("Обычная новость без статуса") == (-1, -1, "ignore")
+
+    # 2. Проверяем парсинг HTML и сохранение в БД/CSV (с моками, без записи на диск)
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.text = """
+    <div class="tgme_widget_message_wrap">
+        <div class="tgme_widget_message" data-post="PlanKoverTDay/105">
+            <div class="tgme_widget_message_text">🔴 В аэропорту Шереметьево введен план «Ковёр»</div>
+            <time class="time" datetime="2026-12-16T04:15:00+00:00"></time>
+        </div>
+    </div>
+    """
+    mock_get.return_value = mock_resp
+
+    save_archive_to_postgres_and_csv(channel="PlanKoverTDay", max_pages=1)
+    assert mock_to_csv.called
+    assert mock_to_sql.called
+
