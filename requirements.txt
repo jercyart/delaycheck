@@ -19,3 +19,4 @@ httpx
 ipykernel
 matplotlib
 seaborn
+psycopg[binary]

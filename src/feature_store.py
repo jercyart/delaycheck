@@ -6,7 +6,7 @@ import pandas as pd
 from sqlalchemy import create_engine
 from src.data.scrape_realtime import collect_all_airport_conditions
 
-DB_URL = os.getenv("DATABASE_URL", "postgresql://aeroguard:aeroguard_pass@localhost:5432/aeroguard_db")
+DB_URL = os.getenv("DATABASE_URL", "postgresql://aeroguard:aeroguard_pass@localhost:5432/aeroguard_db").replace("postgresql://", "postgresql+psycopg2://")
 REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
 REDIS_PORT = int(os.getenv("REDIS_PORT", 6379))
 
